@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Signal Echo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg"></div>
+  <main class="shell">
+    <header class="hero card">
+      <div>
+        <div class="eyebrow">Signal Echo Mode</div>
+        <h1>One vulnerability. One card. All the echoes that matter.</h1>
+        <p>
+          This project groups repeated mentions of the same CVE or exploit into a single signal.
+          The more independent sources talk about it, the stronger the echo.
+        </p>
+      </div>
+      <div class="stats">
+        <div><strong id="echoCount">0</strong><span>Echoes</span></div>
+        <div><strong id="cveCount">0</strong><span>CVE hits</span></div>
+        <div><strong id="exploitedCount">0</strong><span>Exploited</span></div>
+        <div><strong id="sourceCount">0</strong><span>Sources</span></div>
+      </div>
+    </header>
+
+    <section class="controls card">
+      <input id="search" type="text" placeholder="Search CVE, vendor, product, source..." />
+      <div class="row">
+        <div id="filters" class="filters"></div>
+        <div class="actions">
+          <select id="sourceFilter"><option value="all">All sources</option></select>
+          <button id="refreshBtn">Shuffle sample</button>
+          <button id="liveToggle" class="ghost" aria-pressed="false">Live feed: off</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="info card">
+      <div>
+        <h2>Why it feels different</h2>
+        <p>Instead of one noisy feed stream, the dashboard compresses duplicates into a pulse score.</p>
+      </div>
+      <div class="legend">
+        <span><i></i> Weak</span>
+        <span><i></i> Strong</span>
+        <span><i></i> Exploited</span>
+      </div>
+    </section>
+
+    <section id="grid" class="grid"></section>
+
+    <footer class="footer">
+      <span>Static prototype · no backend required</span>
+      <span id="updatedAt">Ready</span>
+    </footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
