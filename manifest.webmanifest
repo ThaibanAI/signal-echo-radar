@@ -1,0 +1,24 @@
+{
+  "name": "Signal Echo Radar",
+  "short_name": "Signal Echo",
+  "description": "Group repeated CVE and exploit mentions into one pulse-driven security signal.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#050812",
+  "theme_color": "#050812",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

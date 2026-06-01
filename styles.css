@@ -49,6 +49,7 @@ select,button{border:1px solid var(--line);background:#0b1328;color:var(--text);
 select{min-width:180px}
 button{cursor:pointer}
 button.ghost{background:transparent}
+button.hidden{display:none}
 .info{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 20px}
 .info h2{margin:0 0 8px;font-size:1.05rem}
 .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:.86rem}

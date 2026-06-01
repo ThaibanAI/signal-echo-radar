@@ -3,7 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Signal Echo</title>
+  <title>Signal Echo Radar</title>
+  <meta name="description" content="Signal Echo Radar groups repeated CVE and exploit mentions into one pulse-driven security signal." />
+  <meta name="theme-color" content="#050812" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -14,11 +19,11 @@
   <main class="shell">
     <header class="hero card">
       <div>
-        <div class="eyebrow">Signal Echo Mode</div>
+        <div class="eyebrow">Signal Echo Mode · GitHub Pages PWA</div>
         <h1>One vulnerability. One card. All the echoes that matter.</h1>
         <p>
-          This project groups repeated mentions of the same CVE or exploit into a single signal.
-          The more independent sources talk about it, the stronger the echo.
+          Signal Echo Radar groups repeated mentions of the same CVE, exploit, or advisory into a single pulse.
+          The more independent sources talk about it, the stronger the echo — so the real signals rise above the noise.
         </p>
       </div>
       <div class="stats">
@@ -36,6 +41,7 @@
         <div class="actions">
           <select id="sourceFilter"><option value="all">All sources</option></select>
           <button id="refreshBtn">Shuffle sample</button>
+          <button id="installBtn" class="ghost hidden" type="button">Install app</button>
           <button id="liveToggle" class="ghost" aria-pressed="false">Live feed: off</button>
         </div>
       </div>

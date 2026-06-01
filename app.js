@@ -23,6 +23,7 @@ const els = {
   filters: document.getElementById('filters'),
   sourceFilter: document.getElementById('sourceFilter'),
   refreshBtn: document.getElementById('refreshBtn'),
+  installBtn: document.getElementById('installBtn'),
   liveToggle: document.getElementById('liveToggle'),
   grid: document.getElementById('grid'),
   echoCount: document.getElementById('echoCount'),
@@ -34,6 +35,7 @@ const els = {
 
 const FILTERS = ['All Echoes', 'Critical', 'High', 'Medium', 'Low', 'Exploited', 'Advisory', 'Research'];
 const state = { live: false, filter: 'All Echoes', query: '', source: 'all', groups: [] };
+let deferredInstallPrompt = null;
 
 function init() {
   renderFilters();
@@ -52,6 +54,34 @@ function bind() {
     els.liveToggle.textContent = `Live feed: ${state.live ? 'on' : 'off'}`;
     if (state.live) await loadLive(); else { setSample(); stamp('Back to sample mode'); }
   });
+  if (els.installBtn) {
+    els.installBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      els.installBtn.classList.add('hidden');
+      stamp('Install prompt handled');
+    });
+  }
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (els.installBtn) els.installBtn.classList.remove('hidden');
+    stamp('PWA install available');
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    if (els.installBtn) els.installBtn.classList.add('hidden');
+    stamp('App installed');
+  });
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(err => {
+        console.warn('Service worker registration failed', err);
+      });
+    });
+  }
 }
 
 function renderFilters() {
