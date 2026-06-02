@@ -24,6 +24,7 @@ body{
   color:var(--text);
   padding:28px;
 }
+body.modal-open{overflow:hidden}
 .bg{position:fixed;inset:0;pointer-events:none;background:linear-gradient(120deg,transparent 35%,rgba(125,211,252,.04) 50%,transparent 65%);animation:drift 12s linear infinite}
 @keyframes drift{from{transform:translateX(-8%)}to{transform:translateX(8%)}}
 .shell{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:18px;position:relative;z-index:1}
@@ -81,8 +82,33 @@ button.hidden{display:none}
 .sources{display:flex;flex-wrap:wrap;gap:6px}
 .source{background:#0d1530;border:1px solid var(--line);border-radius:999px;padding:5px 9px;font-size:.72rem;color:#b6c9e8}
 .links{display:flex;gap:10px;flex-wrap:wrap}
-.links a{color:#9fe2ff;text-decoration:none;font-weight:700;font-size:.85rem}
+.link-btn{background:transparent;border:none;color:#9fe2ff;padding:0;font:700 .85rem var(--sans);cursor:pointer;text-decoration:none}
+.link-btn:hover{text-decoration:underline}
 .footer{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:.82rem;padding:2px 4px 10px}
 .empty{padding:60px 20px;text-align:center;color:var(--muted)}
-@media (max-width: 880px){.hero{grid-template-columns:1fr}.info{flex-direction:column;align-items:flex-start}}
-@media (max-width: 640px){body{padding:14px}.hero,.controls,.info{padding:16px}.stats{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.score-row{grid-template-columns:1fr}.pulse{width:64px;height:64px}}
+.modal{position:fixed;inset:0;background:rgba(4,8,18,.75);backdrop-filter:blur(6px);display:grid;place-items:center;padding:18px;z-index:20}
+.modal.hidden{display:none}
+.modal-card{width:min(920px,100%);max-height:min(88vh,920px);overflow:auto;background:#08101f;border:1px solid rgba(127,169,255,.24);border-radius:24px;box-shadow:0 30px 80px rgba(0,0,0,.6);padding:18px}
+.modal-header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:16px}
+.modal-title{font-size:1.15rem;font-weight:800}
+.modal-meta{margin-top:4px;color:var(--muted);font-size:.82rem}
+.modal-close{border:1px solid rgba(127,169,255,.22);background:transparent;border-radius:999px;padding:10px 14px;font-weight:700}
+.modal-body{display:grid;grid-template-columns:1fr 1.2fr;gap:16px}
+.modal-story{background:rgba(255,255,255,.03);border:1px solid rgba(127,169,255,.14);border-radius:18px;padding:16px}
+.modal-story h3{margin:0 0 10px;font-size:1.05rem}
+.modal-story p{margin:0;color:var(--muted);line-height:1.6}
+.modal-kicker{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 14px}
+.modal-links{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px}
+.primary-link{display:inline-flex;align-items:center;gap:8px;padding:10px 12px;border-radius:999px;background:rgba(125,211,252,.1);border:1px solid rgba(125,211,252,.22);color:#bfeaff;text-decoration:none;font-weight:700}
+.muted-note{color:var(--muted);font-size:.85rem}
+.timeline-list{display:flex;flex-direction:column;gap:10px}
+.timeline-list.compact{max-height:420px;overflow:auto;padding-right:4px}
+.timeline-item{background:rgba(255,255,255,.03);border:1px solid rgba(127,169,255,.14);border-radius:18px;padding:14px}
+.timeline-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}
+.timeline-head strong{font-size:.94rem}
+.timeline-head span{color:var(--muted);font-size:.8rem}
+.timeline-item p{margin:0 0 10px;color:var(--muted);line-height:1.6;font-size:.92rem}
+.timeline-item a{color:#9fe2ff;text-decoration:none;font-weight:700;font-size:.86rem}
+.timeline-item a:hover{text-decoration:underline}
+@media (max-width: 880px){.hero{grid-template-columns:1fr}.info{flex-direction:column;align-items:flex-start}.modal-body{grid-template-columns:1fr}}
+@media (max-width: 640px){body{padding:14px}.hero,.controls,.info{padding:16px}.stats{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.score-row{grid-template-columns:1fr}.pulse{width:64px;height:64px}.modal-card{padding:14px}.modal-header{flex-direction:column}.modal-close{align-self:flex-start}}

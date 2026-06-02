@@ -66,6 +66,20 @@
       <span id="updatedAt">Ready</span>
     </footer>
   </main>
+
+  <div id="detailModal" class="modal hidden" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div id="detailTitle" class="modal-title">Echo detail</div>
+          <div id="detailMeta" class="modal-meta"></div>
+        </div>
+        <button type="button" class="modal-close" data-close-modal>Close</button>
+      </div>
+      <div id="detailBody" class="modal-body"></div>
+    </div>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>

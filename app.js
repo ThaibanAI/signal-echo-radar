@@ -29,6 +29,11 @@ const els = {
   installBtn: document.getElementById('installBtn'),
   liveToggle: document.getElementById('liveToggle'),
   grid: document.getElementById('grid'),
+  modal: document.getElementById('detailModal'),
+  modalTitle: document.getElementById('detailTitle'),
+  modalMeta: document.getElementById('detailMeta'),
+  modalBody: document.getElementById('detailBody'),
+  modalClose: document.getElementById('detailClose'),
   echoCount: document.getElementById('echoCount'),
   cveCount: document.getElementById('cveCount'),
   exploitedCount: document.getElementById('exploitedCount'),
@@ -51,6 +56,13 @@ function bind() {
   els.search.addEventListener('input', e => { state.query = e.target.value.trim().toLowerCase(); render(); });
   els.sourceFilter.addEventListener('change', e => { state.source = e.target.value; render(); });
   els.refreshBtn.addEventListener('click', () => { setSample(true); stamp('Sample reshuffled'); });
+  els.grid.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const group = state.groups.find(g => g.key === btn.dataset.key);
+    if (!group) return;
+    openDetailModal(group, btn.dataset.action);
+  });
   els.liveToggle.addEventListener('click', async () => {
     if (state.live) {
       stopLiveMode();
@@ -80,6 +92,14 @@ function bind() {
     deferredInstallPrompt = null;
     if (els.installBtn) els.installBtn.classList.add('hidden');
     stamp('App installed');
+  });
+  if (els.modal) {
+    els.modal.addEventListener('click', e => {
+      if (e.target === els.modal || e.target.closest('[data-close-modal]')) closeDetailModal();
+    });
+  }
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeDetailModal();
   });
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
@@ -121,7 +141,7 @@ function normalizeItem(item) {
   const research = /(research|analysis|proof of concept|poc|exploit|study)/i.test(text);
   const source = item.source || 'Unknown';
   const groupKey = cves[0] || slugify(item.title);
-  return { ...item, source, cves, severity, exploited, advisory, research, groupKey };
+  return { ...item, source, link: item.link || '', cves, severity, exploited, advisory, research, groupKey };
 }
 
 function slugify(str) {
@@ -177,7 +197,10 @@ function renderGroupCard(g) {
         <span>First seen ${formatDate(g.firstSeen)}</span>
       </div>
       <div class="sources">${sourceChips}</div>
-      <div class="links"><a href="#" onclick="return false;">Representative story</a><a href="#" onclick="return false;">Open echo timeline</a></div>
+      <div class="links">
+        <button class="link-btn" type="button" data-action="story" data-key="${escapeHtml(g.key)}">Representative story</button>
+        <button class="link-btn" type="button" data-action="timeline" data-key="${escapeHtml(g.key)}">Open echo timeline</button>
+      </div>
     </article>
   `;
 }
@@ -246,6 +269,7 @@ async function loadLive() {
         pubDate: item.pubDate || item.published || new Date().toISOString(),
         description: stripHtml(item.description || item.content || item.summary || ''),
         source: source.name,
+        link: item.link || item.guid || '',
       }));
   });
   const results = await Promise.allSettled(feedPromises);
@@ -272,6 +296,59 @@ async function refreshLive() {
   } finally {
     state.liveLoading = false;
   }
+}
+
+function openDetailModal(group, action) {
+  if (!els.modal || !els.modalBody || !els.modalTitle || !els.modalMeta) return;
+  const sample = group.mentions[0];
+  const timeline = group.mentions
+    .slice()
+    .sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate))
+    .map(item => `
+      <article class="timeline-item">
+        <div class="timeline-head">
+          <strong>${escapeHtml(item.title)}</strong>
+          <span>${escapeHtml(item.source)} · ${formatDate(item.pubDate)}</span>
+        </div>
+        <p>${escapeHtml(item.description.slice(0, 240))}${item.description.length > 240 ? '…' : ''}</p>
+        ${item.link ? `<a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">Open original story</a>` : ''}
+      </article>
+    `)
+    .join('');
+  const storyLink = sample.link ? `<a class="primary-link" href="${escapeHtml(sample.link)}" target="_blank" rel="noopener noreferrer">Open original story</a>` : '<span class="muted-note">Sample mode does not include a live original-story URL.</span>';
+
+  els.modalTitle.textContent = action === 'timeline' ? 'Echo timeline' : 'Representative story';
+  els.modalMeta.textContent = `${group.sourceCount} sources · ${group.mentionCount} mentions · ${group.exploited ? 'Exploited' : 'Non-exploited'} echo`;
+  els.modalBody.innerHTML = action === 'timeline'
+    ? `
+      <div class="modal-story">
+        <h3>${escapeHtml(sample.title)}</h3>
+        <p>${escapeHtml(sample.description)}</p>
+        <div class="modal-links">${storyLink}</div>
+      </div>
+      <div class="timeline-list">${timeline}</div>
+    `
+    : `
+      <div class="modal-story">
+        <h3>${escapeHtml(sample.title)}</h3>
+        <div class="modal-kicker">
+          <span class="badge ${group.severity.toLowerCase()}">${escapeHtml(group.severity)}</span>
+          ${group.exploited ? '<span class="badge exploited">Exploited</span>' : ''}
+          ${group.cves[0] ? `<span class="badge cve">${escapeHtml(group.cves[0])}</span>` : ''}
+        </div>
+        <p>${escapeHtml(sample.description)}</p>
+        <div class="modal-links">${storyLink}</div>
+      </div>
+      <div class="timeline-list compact">${timeline}</div>
+    `;
+  els.modal.classList.remove('hidden');
+  document.body.classList.add('modal-open');
+}
+
+function closeDetailModal() {
+  if (!els.modal) return;
+  els.modal.classList.add('hidden');
+  document.body.classList.remove('modal-open');
 }
 
 function render() {
