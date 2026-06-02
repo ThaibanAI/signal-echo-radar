@@ -10,7 +10,7 @@ Live features:
 - Search: find CVEs, vendors, products, and sources quickly
 - Source lens: narrow the radar to one feed or view everything at once
 - Sample mode: ships with a ready-to-view data set even when live feeds are unavailable
-- Live mode: can pull from public RSS sources when you want a fresher view
+- Live mode: pulls from public RSS sources and auto-refreshes every two minutes for near-real-time updates
 - PWA shell: installable GitHub Pages demo with manifest, service worker, and offline app shell caching
 
 How to run locally:

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'signal-echo-radar-v1';
+const CACHE_NAME = 'signal-echo-radar-v2';
 const ASSETS = [
   './',
   './index.html',

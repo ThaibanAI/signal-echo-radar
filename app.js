@@ -1,4 +1,7 @@
 const RSS_API = 'https://api.rss2json.com/v1/api.json';
+const LIVE_REFRESH_MS = 2 * 60 * 1000;
+const LIVE_TIMEOUT_MS = 15000;
+const LIVE_ITEMS_PER_SOURCE = 8;
 const SOURCES = [
   { name: 'NVD - CVEs', url: 'https://nvd.nist.gov/feeds/xml/cve/misc/nvd-rss.xml' },
   { name: 'CISA Alerts', url: 'https://www.cisa.gov/cybersecurity-advisories/cybersecurity-advisories.xml' },
@@ -34,7 +37,7 @@ const els = {
 };
 
 const FILTERS = ['All Echoes', 'Critical', 'High', 'Medium', 'Low', 'Exploited', 'Advisory', 'Research'];
-const state = { live: false, filter: 'All Echoes', query: '', source: 'all', groups: [] };
+const state = { live: false, filter: 'All Echoes', query: '', source: 'all', groups: [], liveTimer: null, liveLoading: false, liveLastRefresh: null };
 let deferredInstallPrompt = null;
 
 function init() {
@@ -49,10 +52,13 @@ function bind() {
   els.sourceFilter.addEventListener('change', e => { state.source = e.target.value; render(); });
   els.refreshBtn.addEventListener('click', () => { setSample(true); stamp('Sample reshuffled'); });
   els.liveToggle.addEventListener('click', async () => {
-    state.live = !state.live;
-    els.liveToggle.setAttribute('aria-pressed', String(state.live));
-    els.liveToggle.textContent = `Live feed: ${state.live ? 'on' : 'off'}`;
-    if (state.live) await loadLive(); else { setSample(); stamp('Back to sample mode'); }
+    if (state.live) {
+      stopLiveMode();
+      setSample();
+      stamp('Back to sample mode');
+    } else {
+      await startLiveMode();
+    }
   });
   if (els.installBtn) {
     els.installBtn.addEventListener('click', async () => {
@@ -103,7 +109,7 @@ function setSample(shuffle = false) {
   const items = SAMPLE_ITEMS.map(normalizeItem);
   state.groups = groupSignals(shuffle ? items.sort(() => Math.random() - 0.5) : items);
   render();
-  stamp('Loaded sample echoes');
+  stamp(shuffle ? 'Loaded sample echoes · reshuffled' : 'Loaded sample echoes');
 }
 
 function normalizeItem(item) {
@@ -187,25 +193,84 @@ function updateStats(groups) {
   els.sourceCount.textContent = String(allSources.size);
 }
 
-async function loadLive() {
+async function startLiveMode() {
+  state.live = true;
+  setLiveToggle(true);
+  clearLiveTimer();
+  stamp('Connecting to live feeds…');
+  await refreshLive();
+  state.liveTimer = window.setInterval(() => {
+    refreshLive().catch(err => console.warn('Live refresh failed', err));
+  }, LIVE_REFRESH_MS);
+}
+
+function stopLiveMode() {
+  state.live = false;
+  clearLiveTimer();
+  setLiveToggle(false);
+}
+
+function clearLiveTimer() {
+  if (state.liveTimer) {
+    window.clearInterval(state.liveTimer);
+    state.liveTimer = null;
+  }
+}
+
+function setLiveToggle(on) {
+  els.liveToggle.setAttribute('aria-pressed', String(on));
+  els.liveToggle.textContent = `Live feed: ${on ? 'on' : 'off'}`;
+}
+
+async function fetchJson(url, timeoutMs = LIVE_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const feedPromises = SOURCES.map(async source => {
-      const res = await fetch(`${RSS_API}?rss_url=${encodeURIComponent(source.url)}`);
-      const data = await res.json();
-      return (data.items || []).slice(0, 6).map(item => normalizeItem({ title: item.title || 'Untitled', pubDate: item.pubDate || new Date().toISOString(), description: stripHtml(item.description || item.content || ''), source: source.name }));
-    });
-    const results = await Promise.allSettled(feedPromises);
-    const items = results.flatMap(r => r.status === 'fulfilled' ? r.value : []);
-    if (!items.length) throw new Error('No live items');
-    state.groups = groupSignals(items);
-    render();
-    stamp('Live feed loaded');
+    const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+async function loadLive() {
+  const cacheBuster = Date.now();
+  const feedPromises = SOURCES.map(async source => {
+    const feedUrl = `${RSS_API}?rss_url=${encodeURIComponent(source.url)}&_=${cacheBuster}`;
+    const data = await fetchJson(feedUrl);
+    return (data.items || [])
+      .slice(0, LIVE_ITEMS_PER_SOURCE)
+      .map(item => normalizeItem({
+        title: item.title || 'Untitled',
+        pubDate: item.pubDate || item.published || new Date().toISOString(),
+        description: stripHtml(item.description || item.content || item.summary || ''),
+        source: source.name,
+      }));
+  });
+  const results = await Promise.allSettled(feedPromises);
+  const items = results.flatMap(r => (r.status === 'fulfilled' ? r.value : []));
+  const failed = results.filter(r => r.status === 'rejected').length;
+  if (!items.length) {
+    throw new Error('No live items');
+  }
+  state.groups = groupSignals(items);
+  state.liveLastRefresh = new Date();
+  render();
+  stamp(failed ? `Live refresh loaded · ${items.length} items (${failed} sources failed)` : `Live refresh loaded · ${items.length} items`);
+}
+
+async function refreshLive() {
+  if (!state.live || state.liveLoading) return;
+  state.liveLoading = true;
+  try {
+    await loadLive();
   } catch (err) {
-    state.live = false;
-    els.liveToggle.setAttribute('aria-pressed', 'false');
-    els.liveToggle.textContent = 'Live feed: off';
-    setSample();
-    stamp('Live mode unavailable, using sample');
+    console.warn('Live mode unavailable', err);
+    state.liveLastRefresh = new Date();
+    stamp('Live feed unavailable right now');
+  } finally {
+    state.liveLoading = false;
   }
 }
 
@@ -244,6 +309,15 @@ function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, s => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[s]));
 }
 
-function stamp(text) { els.updatedAt.textContent = text; }
+function stamp(text) {
+  els.updatedAt.textContent = text;
+}
+
+setInterval(() => {
+  if (state.live && state.liveLastRefresh) {
+    const minutes = Math.max(0, Math.round((Date.now() - state.liveLastRefresh.getTime()) / 60000));
+    if (!state.liveLoading) stamp(minutes === 0 ? 'Live feed ready' : `Live feed refreshed ${minutes}m ago`);
+  }
+}, 30000);
 
 init();
